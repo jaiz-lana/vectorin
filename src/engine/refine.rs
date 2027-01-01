@@ -5,6 +5,7 @@ use super::{
     segment::{segment, tidy},
     CancelFlag, ProgressCallback, SegmentData, TraceOptions,
 };
+#[cfg(not(target_arch = "wasm32"))]
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -840,43 +841,47 @@ fn solve_all(
     }
 
     let done = AtomicUsize::new(0);
-    let results: Vec<Option<((usize, usize, usize, usize, usize, usize), TileResult)>> = tiles
-        .into_par_iter()
-        .map(|(tx, ty, x0, x1, y0, y1, xx0, xx1, yy0, yy1)| {
-            if is_cancelled(cancel) {
-                return None;
+    let run_tile = |(tx, ty, x0, x1, y0, y1, xx0, xx1, yy0, yy1)| {
+        if is_cancelled(cancel) {
+            return None;
+        }
+        let tw = xx1 - xx0;
+        let th = yy1 - yy0;
+        let mut part = vec![0u8; tw * th * 4];
+        for y in 0..th {
+            let src_start = ((yy0 + y) * w + xx0) * 4;
+            let src_end = ((yy0 + y) * w + xx1) * 4;
+            let dst_start = y * tw * 4;
+            part[dst_start..dst_start + tw * 4].copy_from_slice(&px[src_start..src_end]);
+        }
+        let from = start.map(|st| {
+            let mut f = vec![0u16; tw * th * s * s];
+            for y in 0..(th * s) {
+                let src_start = (yy0 * s + y) * ww + xx0 * s;
+                let dst_start = y * tw * s;
+                f[dst_start..dst_start + tw * s]
+                    .copy_from_slice(&st[src_start..src_start + tw * s]);
             }
-            let tw = xx1 - xx0;
-            let th = yy1 - yy0;
-            let mut part = vec![0u8; tw * th * 4];
-            for y in 0..th {
-                let src_start = ((yy0 + y) * w + xx0) * 4;
-                let src_end = ((yy0 + y) * w + xx1) * 4;
-                let dst_start = y * tw * 4;
-                part[dst_start..dst_start + tw * 4].copy_from_slice(&px[src_start..src_end]);
-            }
-            let from = start.map(|st| {
-                let mut f = vec![0u16; tw * th * s * s];
-                for y in 0..(th * s) {
-                    let src_start = (yy0 * s + y) * ww + xx0 * s;
-                    let dst_start = y * tw * s;
-                    f[dst_start..dst_start + tw * s]
-                        .copy_from_slice(&st[src_start..src_start + tw * s]);
-                }
-                f
-            });
-            let mut tile_o = o.clone();
-            tile_o.seed = (ty * nx + tx + 1) as u32;
-            let res = solve_tile(&part, tw, th, colors, &tile_o, from.as_deref());
-            let cnt = done.fetch_add(1, Ordering::Relaxed) + 1;
-            emit_progress(
-                progress,
-                "refine",
-                Some(part_offset + (cnt as f64 / total as f64) * part_scale),
-            );
-            Some(((x0, x1, y0, y1, xx0, yy0), res))
-        })
-        .collect();
+            f
+        });
+        let mut tile_o = o.clone();
+        tile_o.seed = (ty * nx + tx + 1) as u32;
+        let res = solve_tile(&part, tw, th, colors, &tile_o, from.as_deref());
+        let cnt = done.fetch_add(1, Ordering::Relaxed) + 1;
+        emit_progress(
+            progress,
+            "refine",
+            Some(part_offset + (cnt as f64 / total as f64) * part_scale),
+        );
+        Some(((x0, x1, y0, y1, xx0, yy0), res))
+    };
+
+    #[cfg(not(target_arch = "wasm32"))]
+    let results: Vec<Option<((usize, usize, usize, usize, usize, usize), TileResult)>> =
+        tiles.into_par_iter().map(run_tile).collect();
+    #[cfg(target_arch = "wasm32")]
+    let results: Vec<Option<((usize, usize, usize, usize, usize, usize), TileResult)>> =
+        tiles.into_iter().map(run_tile).collect();
 
     if is_cancelled(cancel) {
         return None;

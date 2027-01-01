@@ -4,6 +4,8 @@ Cargo.lock
 
 # Packaging outputs
 /dist
+/dist-web
+/wasm/target
 *.deb
 *.exe
 *.msi

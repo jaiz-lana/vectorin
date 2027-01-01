@@ -1,0 +1,76 @@
+name: Deploy Web (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (wasm32)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo registry & WASM target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: wasm
+
+      - name: Resolve wasm-bindgen version
+        id: wb
+        run: |
+          cargo generate-lockfile --manifest-path wasm/Cargo.toml
+          VER=$(python3 -c '
+          import tomllib
+          with open("wasm/Cargo.lock", "rb") as f:
+              data = tomllib.load(f)
+          for p in data["package"]:
+              if p["name"] == "wasm-bindgen":
+                  print(p["version"])
+                  break
+          ')
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Using wasm-bindgen-cli v$VER"
+
+      - name: Install wasm-bindgen-cli
+        run: |
+          VER="${{ steps.wb.outputs.version }}"
+          URL="https://github.com/rustwasm/wasm-bindgen/releases/download/${VER}/wasm-bindgen-${VER}-x86_64-unknown-linux-musl.tar.gz"
+          if curl -fsSL "$URL" | tar -xz -C /tmp; then
+            sudo mv "/tmp/wasm-bindgen-${VER}-x86_64-unknown-linux-musl/wasm-bindgen" /usr/local/bin/
+          else
+            cargo install wasm-bindgen-cli --version "$VER" --locked
+          fi
+          wasm-bindgen --version
+
+      - name: Build Web Edition (WASM + frontend)
+        run: |
+          chmod +x scripts/build-web.sh
+          ./scripts/build-web.sh
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

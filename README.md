@@ -14,7 +14,7 @@ Dibangun dengan engine multi-core **Rust** — berjalan mulus di **Debian/Ubuntu
 [![Platform](https://img.shields.io/badge/Platform-Debian%20.deb%20%7C%20Windows%20.exe-2563eb?style=flat-square)](https://github.com/jaiz-lana/vectorin/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/jaiz-lana/vectorin/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/jaiz-lana/vectorin/actions)
 
-**[Unduh v0.0.1](https://github.com/jaiz-lana/vectorin/releases/tag/v0.0.1)** · **[Fitur Utama](#-fitur-utama)** · **[Instalasi](#-instalasi)** · **[Pintasan Keyboard](#-pintasan-keyboard)**
+**[**🌐 Coba Versi Web**](https://jaiz-lana.github.io/vectorin/) · [Unduh v0.0.1](https://github.com/jaiz-lana/vectorin/releases/tag/v0.0.1)** · **[Fitur Utama](#-fitur-utama)** · **[Instalasi](#-instalasi)** · **[Pintasan Keyboard](#-pintasan-keyboard)**
 
 </div>
 
@@ -41,6 +41,19 @@ Dibangun dengan engine multi-core **Rust** — berjalan mulus di **Debian/Ubuntu
 | **Import & Export** | **Import**: PNG, JPG, GIF, BMP, WebP, TIFF, ICO, SVG, PSD, `.vectorin` · **Export**: SVG, PDF, EPS, AI, DXF *(Splines & Polylines)*, EMF, PNG, JPG |
 | **Batch Folder** | Drag-and-drop folder rekursif dengan antrean, progress bar, dan ekspor tanpa menimpa file |
 | **AI Vektor *(Opsional)*** | Nonaktif secara default; mendukung OpenAI, Gemini, Anthropic, OpenRouter, & Custom (Ollama/Groq/DeepSeek). API key disimpan aman di **OS Keyring** (fallback `0600`) |
+
+---
+
+## Web vs Desktop
+
+| Fitur | Versi Web ([Buka](https://jaiz-lana.github.io/vectorin/)) | Desktop (`.deb` / `.exe`) |
+|---|---|---|
+| **Engine Tracing** | WASM single-thread (maks **2 MP**) | Native multi-core `rayon` (maks **16 MP**) |
+| **Preset Desainer & Editor Bézier** | Ya | Ya |
+| **Semua 8 Format Ekspor & `.vectorin`** | Ya | Ya |
+| **5 Bahasa (incl. Arab RTL) & Tema** | Ya | Ya |
+| **Asisten AI Vektor (OS Keyring)** | — | Ya |
+| **Batch Folder & Font Sistem (BiDi)** | — | Ya |
 
 ---
 

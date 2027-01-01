@@ -11,7 +11,9 @@ import { $, ask, button, check, h, icon, iconButton, lang, langMeta, LANGS, menu
 const hex = (c) => '#' + c.slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join('');
 const count = (n, k) => (lang === 'ar' ? `${t(k)}: ${n}` : `${n} ${t(k)}`);
 const unhex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-const token = document.querySelector('meta[name=token]').content;
+const token = document.querySelector('meta[name=token]')?.content || '';
+const IS_WEB = !token || token === '__TOKEN__' || document.querySelector('meta[name=vectorin-mode]')?.content === 'web';
+const RELEASES_URL = 'https://github.com/jaiz-lana/vectorin/releases/latest';
 const sessionId = (typeof crypto !== 'undefined' && crypto.randomUUID)
   ? crypto.randomUUID()
   : Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -165,7 +167,128 @@ class RustEngine {
   }
 }
 
-const engine = new RustEngine();
+class WasmWorkerEngine {
+  #worker = null;
+  #seq = 0;
+  #pending = new Map();
+  #lastImage = null;
+  #lastSeg = null;
+  #imageId = null;
+
+  #ensureWorker() {
+    if (!this.#worker) {
+      this.#worker = new Worker(new URL('./wasm_worker.js', import.meta.url), { type: 'module' });
+      this.#worker.onmessage = (ev) => {
+        const msg = ev.data;
+        const job = this.#pending.get(msg.id);
+        if (!job) return;
+        if (msg.progress) {
+          job.onStage?.(msg.progress.stage, msg.progress.part);
+          return;
+        }
+        this.#pending.delete(msg.id);
+        if (msg.ok) job.resolve(msg.data);
+        else job.reject(new Error(msg.error || 'WASM error'));
+      };
+      this.#worker.onerror = (err) => {
+        const error = new Error(err.message || 'WASM Worker crashed');
+        for (const job of this.#pending.values()) job.reject(error);
+        this.#pending.clear();
+        this.#worker?.terminate();
+        this.#worker = null;
+      };
+    }
+    return this.#worker;
+  }
+
+  #call(op, args, onStage, transfer = []) {
+    const worker = this.#ensureWorker();
+    const id = ++this.#seq;
+    return new Promise((resolve, reject) => {
+      this.#pending.set(id, { resolve, reject, onStage });
+      worker.postMessage({ id, op, args }, transfer);
+    });
+  }
+
+  async uploadImage(px, w, h) {
+    const copy = new Uint8Array(px.buffer ? px.slice() : px);
+    this.#lastImage = { px: copy, w, h };
+    this.#lastSeg = null;
+    const tx = copy.slice();
+    const id = await this.#call('upload', { px: tx, w, h }, null, [tx.buffer]);
+    this.#imageId = id;
+    return id;
+  }
+
+  async deleteImage(imageId) {
+    if (!imageId || !this.#worker) return;
+    if (this.#imageId === imageId) {
+      this.#lastImage = null;
+      this.#lastSeg = null;
+      this.#imageId = null;
+    }
+    try { await this.#call('delete', { imageId }); } catch {}
+  }
+
+  async #ensureImage(imageId) {
+    if (this.#imageId === imageId && this.#worker) return imageId;
+    if (this.#lastImage) {
+      const tx = this.#lastImage.px.slice();
+      const id = await this.#call('upload', { px: tx, w: this.#lastImage.w, h: this.#lastImage.h }, null, [tx.buffer]);
+      this.#imageId = id;
+      return id;
+    }
+    return imageId;
+  }
+
+  async analyze(imageId, alphaOpts = {}) {
+    const id = await this.#ensureImage(imageId);
+    return this.#call('analyze', { imageId: id, alphaOpts });
+  }
+
+  async segment(imageId, options, onStage) {
+    this.cancel();
+    const id = await this.#ensureImage(imageId);
+    const seg = await this.#call('segment', { imageId: id, options }, onStage);
+    this.#lastSeg = seg;
+    return seg;
+  }
+
+  async syncSeg(seg) {
+    if (!seg?.segId) return;
+    this.#lastSeg = seg;
+    await this.#call('put_seg', { segId: seg.segId, colors: seg.colors, lab: seg.lab });
+  }
+
+  async trace(imageId, segId, options, onStage) {
+    this.cancel();
+    const id = await this.#ensureImage(imageId);
+    let sid = segId;
+    if (!this.#worker) sid = this.#lastSeg?.segId || segId;
+    try {
+      return await this.#call('trace', { imageId: id, segId: sid, options }, onStage);
+    } catch (e) {
+      if (e?.message?.includes('Segment not found') && this.#lastSeg) {
+        const seg = await this.#call('segment', { imageId: id, options }, onStage);
+        this.#lastSeg = seg;
+        return this.#call('trace', { imageId: id, segId: seg.segId, options }, onStage);
+      }
+      throw e;
+    }
+  }
+
+  cancel() {
+    if (this.#pending.size > 0 && this.#worker) {
+      for (const job of this.#pending.values()) job.reject(new DOMException('cancelled', 'AbortError'));
+      this.#pending.clear();
+      this.#worker.terminate();
+      this.#worker = null;
+      this.#imageId = null;
+    }
+  }
+}
+
+const engine = IS_WEB ? new WasmWorkerEngine() : new RustEngine();
 const cancelled = (e) => e?.name === 'AbortError';
 const STAGE = { palette: 'sPalette', segments: 'sSegments', refine: 'sRefine', paths: 'sPaths', curves: 'sCurves' };
 
@@ -334,7 +457,7 @@ async function decode(file) {
   }
   let w = src.width, hh = src.height;
   if (!w || !hh) throw new Error(file.name);
-  const MAX = 16e6, k = Math.min(1, Math.sqrt(MAX / (w * hh)));
+  const MAX = IS_WEB ? 2e6 : 16e6, k = Math.min(1, Math.sqrt(MAX / (w * hh)));
   w = Math.max(1, Math.floor(w * k)); hh = Math.max(1, Math.floor(hh * k));
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = hh;
@@ -374,7 +497,7 @@ async function load(file) {
   try { img = await decode(file); }
   catch (e) { if (id === S.load) { const start = !!row; busy(null); (start ? refuse : toast)(t('badImage') + file.name); } console.error(e); return; }
   if (id !== S.load) return;
-  if (img.shrunk) toast(`${t('shrunk')}${img.w} × ${img.h}`);
+  if (img.shrunk) toast(IS_WEB ? `${t('webLimitShrunk')}${img.w} × ${img.h})` : `${t('shrunk')}${img.w} × ${img.h}`);
   setImage(img);
   row?.show(img.canvas);
   try {
@@ -717,7 +840,27 @@ const saveAs = guard(async () => {
     toast(t('saved') + handle.name + sizeNote(S.vec, X.format));
     return;
   }
+  if (IS_WEB) {
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href: url, download: suggested });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    S.saved = now;
+    clearDraft();
+    toast(t('saved') + suggested + sizeNote(S.vec, X.format));
+    return;
+  }
   // Cross-browser native Rust save dialog (`rfd`)
+  if (IS_WEB) {
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href: url, download: suggested });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    S.saved = now;
+    clearDraft();
+    toast(t('projectSaved') + suggested);
+    return;
+  }
   try {
     const r = await api(`dialog/save?name=${encodeURIComponent(suggested)}`, blob);
     const data = await r.json();
@@ -757,6 +900,16 @@ const saveProject = guard(async () => {
     S.saved = now;
     clearDraft();
     toast(t('projectSaved') + handle.name);
+    return;
+  }
+  if (IS_WEB) {
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href: url, download: suggested });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    S.saved = now;
+    clearDraft();
+    toast(t('projectSaved') + suggested);
     return;
   }
   try {
@@ -951,6 +1104,7 @@ function pickDefaultFont(list) {
 
 let editing = null, fonts = null;
 const openText = guard(async (p, o) => {
+  if (IS_WEB) { toast(t('webTextNotice')); return; }
   editing = { p, id: o?.id, was: o?.text };
   if (!fonts) { fonts = await (await api('fonts')).json(); $('txFont').replaceChildren(...fonts.map((f) => h('option', { value: f, style: `font-family:"${f.replace(/["\\]/g, '')}"` }, f))); }
   const like = o?.text || { s: '', bold: false, ...store.get('textStyle', { font: pickDefaultFont(fonts) }) };
@@ -1073,6 +1227,7 @@ function setExport(k, v) { X[k] = v; store.set('export', X); if (k === 'mode' &&
 function renderExport() {
   const ready = { disabled: !S.vec }, flat = ['eps', 'dxf', 'emf'].includes(X.format) && E.objects.some((o) => o.opacity < 1);
   const m = S.vec ? liveMetrics() : null;
+  const canQuick = !IS_WEB || typeof showDirectoryPicker === 'function';
   $('exportBox').replaceChildren(
     m ? h('p', { class: 'export-meta' }, `${count(E.objects.length, 'shapes')}  ·  ${count(m.nodes, 'nodesN')}  ·  ~${fmtBytes(m.svgBytes)} SVG (${t('estSize')})`) : '',
     h('div', { class: 'formats', role: 'group', 'aria-label': t('format'), dir: 'ltr' }, ...ALL.map((f) => button('f:' + f, f.toUpperCase(), () => setExport('format', f), { 'aria-pressed': String(f === X.format) }))),
@@ -1081,8 +1236,8 @@ function renderExport() {
     FORMATS[X.format] ? '' : select('scale', [1, 2, 4, 8].map((v) => [v, `${v}×  ${S.vec ? `(${Math.round(S.vec.w * v)} × ${Math.round(S.vec.h * v)})` : ''}`]), X.scale, (v) => setExport('scale', +v)),
     check('stroke', X.stroke, (v) => setExport('stroke', v)), flat ? h('p', { class: 'hint' }, t('noOpacity')) : '',
     FORMATS[X.format] ? h('div', { class: 'drag', draggable: 'true', ondragstart: dragOut }, icon('export'), t('drag')) : '',
-    h('div', { class: 'row' }, button('saveProj', t('saveProject'), saveProject, ready), h('span', { class: 'grow' }), button('openIn', t('openIn'), openIn, ready)),
-    h('div', { class: 'row' }, button('quick', t('quickSave'), quickSave, ready), h('span', { class: 'grow' }), button('save', t('saveAs'), saveAs, { class: 'primary', ...ready })));
+    h('div', { class: 'row' }, button('saveProj', t('saveProject'), saveProject, ready), h('span', { class: 'grow' }), IS_WEB ? '' : button('openIn', t('openIn'), openIn, ready)),
+    h('div', { class: 'row' }, canQuick ? button('quick', t('quickSave'), quickSave, ready) : '', h('span', { class: 'grow' }), button('save', t('saveAs'), saveAs, { class: 'primary', ...ready })));
 }
 const KEYS = [['selectTip2', 'V'], ['hand', 'H'], ['pen', 'P'], ['shape', 'S'], ['text', 'T'], ['node', 'A'], ['holdOriginal', 'B'], ['undo', 'Ctrl+Z'], ['redo', 'Ctrl+Y'], ['copy', 'Ctrl+D'], ['selectAll', 'Ctrl+A'], ['up', 'Ctrl+]'], ['lower', 'Ctrl+['], ['nudge', '← ↑ ↓ →'], ['open', 'Ctrl+O'], ['save', 'Ctrl+S'], ['saveProject', 'Ctrl+Shift+S'], ['export', 'Ctrl+E'], ['fitAll', 'Ctrl+0']];
 let settingsCat = 'general';
@@ -1120,6 +1275,15 @@ async function renderSettings() {
       check('sounds', sounds, setSounds)
     );
   } else if (settingsCat === 'ai') {
+    if (IS_WEB) {
+      pane.append(h('div', { class: 'web-cta-card' },
+        h('h4', {}, t('webDesktopOnlyTitle')),
+        h('p', {}, t('webAiNotice')),
+        h('a', { href: RELEASES_URL, target: '_blank', rel: 'noopener noreferrer', class: 'primary' }, icon('export'), t('desktopApp'))
+      ));
+      box.replaceChildren(nav, pane);
+      return;
+    }
     box.replaceChildren(nav, pane);
     await aiCtrl.refreshConfig();
     aiCtrl.renderSettingsSection(pane);
@@ -1128,6 +1292,18 @@ async function renderSettings() {
     pane.append(h('dl', {}, ...KEYS.map(([k, v]) => h('div', {}, h('dt', {}, t(k === 'selectTip2' ? 'select' : k)), h('dd', { dir: 'ltr' }, h('kbd', {}, v))))));
   } else if (settingsCat === 'updates') {
     const curVer = document.querySelector('meta[name=version]')?.content || '0.0.1';
+    if (IS_WEB) {
+      pane.append(
+        h('div', { class: 'settings-ver' }, h('span', {}, t('versionLabel')), h('strong', { dir: 'ltr' }, `Vectorin Web v${curVer}`)),
+        h('div', { class: 'web-cta-card' },
+          h('h4', {}, t('webDesktopOnlyTitle')),
+          h('p', {}, t('webUpdatesInfo')),
+          h('a', { href: RELEASES_URL, target: '_blank', rel: 'noopener noreferrer', class: 'primary' }, icon('export'), t('desktopApp'))
+        )
+      );
+      box.replaceChildren(nav, pane);
+      return;
+    }
     const statusEl = h('p', { class: 'hint', role: 'status' }, '');
     const checkBtn = button('checkVer', t('checkNow'), async () => {
       checkBtn.disabled = true;
@@ -1166,7 +1342,7 @@ async function renderSettings() {
 function setUpdates(v) { store.set('updates', v); $('newVersion').hidden = true; checkVersion(); }
 let latestReleaseUrl = null;
 async function checkVersion() {
-  if (!store.get('updates', true)) return;
+  if (IS_WEB || !store.get('updates', true)) return;
   try {
     const res = await (await api('version/check')).json();
     if (res.unconfigured || !res.updateAvailable || !res.latest) return;
@@ -1211,7 +1387,7 @@ function render(full = true) {
   $('btnSave').disabled = $('btnExport').disabled = !S.vec;
   $('toolList').replaceChildren(...TOOLS.map(([k, letter]) => button('v:' + k, [icon(k === 'shape' ? E.shape : k), h('span', {}, t(k)), k === 'shape' ? icon('down') : ''],
     k === 'shape' ? (e) => menu(e.currentTarget, Object.keys(SHAPES).map((s) => ({ key: 's:' + s, icon: s, label: t(s), run: () => { E.shape = s; setVectorTool('shape'); } }))) : () => setVectorTool(k),
-    { disabled: !vec, title: `${t(k)} (${letter})`, 'aria-label': t(k), 'aria-pressed': String(vec && canDraw() && E.tool === k), 'aria-haspopup': k === 'shape' && 'menu' })),
+    { disabled: !vec || (IS_WEB && k === 'text'), title: IS_WEB && k === 'text' ? t('webTextNotice') : `${t(k)} (${letter})`, 'aria-label': t(k), 'aria-pressed': String(vec && canDraw() && E.tool === k), 'aria-haspopup': k === 'shape' && 'menu' })),
   button('boolean', [icon('union'), h('span', {}, t('boolean')), icon('down')], (e) => menu(e.currentTarget, [
     ...(E.movable.length < 2 ? [{ icon: 'about', label: t('needTwo'), off: true }, '-'] : []),
     ...['union', 'subtract', 'intersect', 'exclude'].map((k) => ({ key: 'b:' + k, icon: k, label: t(k), off: E.movable.length < 2, run: () => boolean(k) }))]), { disabled: !vec, title: t('boolean'), 'aria-label': t('boolean'), 'aria-haspopup': 'menu' }));
@@ -1264,12 +1440,12 @@ function applyLang() {
   document.querySelectorAll('[data-aria]').forEach((e) => { e.placeholder = t(e.dataset.aria); e.setAttribute('aria-label', e.placeholder); });
   $('btnLang').textContent = meta.name;
   if ($('busy').hidden) busy(null);
-  render(); renderBatch();
+  render(); if (!IS_WEB) renderBatch();
 }
 
 /* ---------- batch ---------- */
 
-const B = { files: [], dir: null, auto: true, running: false, stop: false, log: [], engine: new RustEngine(batchSessionId) };
+const B = { files: [], dir: null, auto: true, running: false, stop: false, log: [], engine: IS_WEB ? null : new RustEngine(batchSessionId) };
 const logLine = (s) => { B.log.push(s); $('bLog').textContent = B.log.join('\n'); };
 function renderBatch() {
   const doneCount = B.files.filter((f) => f.state === 'done' || f.state === 'error').length;
@@ -1397,7 +1573,22 @@ $('btnLang').onclick = (e) => menu(e.currentTarget, LANGS.map((l) => ({
   run: () => { setLang(l.code); applyLang(); },
 })));
 $('btnCancel').onclick = () => { S.load++; engine.cancel(); busy(null); S.auto = false; render(); };
-$('btnBatch').onclick = () => { renderBatch(); $('batch').showModal(); };
+$('btnBatch').onclick = () => {
+  if (IS_WEB) {
+    const body = $('batch').querySelector('.body');
+    body.replaceChildren(
+      h('div', { class: 'web-cta-card' },
+        h('h4', {}, t('webDesktopOnlyTitle')),
+        h('p', {}, t('webBatchNotice')),
+        h('a', { href: RELEASES_URL, target: '_blank', rel: 'noopener noreferrer', class: 'primary' }, icon('export'), t('desktopApp'))
+      ),
+      h('div', { class: 'row end' }, button('bCloseWeb', t('close'), () => $('batch').close()))
+    );
+    $('batch').showModal();
+    return;
+  }
+  renderBatch(); $('batch').showModal();
+};
 $('bClose').onclick = () => $('batch').close();
 $('bAdd').onclick = guard(async () => { const fs = await pickFiles(true); if (fs.length) addBatch(fs); });
 $('bClear').onclick = () => { B.files = []; renderBatch(); };
@@ -1425,6 +1616,7 @@ addEventListener('drop', guard(async (e) => {
   e.preventDefault(); $('stage').classList.remove('drop-here');
   const files = await collectDroppedFiles(e.dataTransfer);
   if (!files.length) return;
+  if (IS_WEB && files.length > 1) { toast(t('webBatchNotice')); return; }
   if ($('batch').open) { if (!B.running) addBatch(files); }
   else if (document.querySelector('dialog[open]')) return;
   else if (files.length > 1) { addBatch(files); $('batch').showModal(); }
@@ -1452,7 +1644,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyR') return redo();
   } else if (S.vec) {
     const k = TOOLS.find(([, letter]) => e.code === 'Key' + letter)?.[0], step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (k) return setVectorTool(k);
+    if (k) { if (IS_WEB && k === 'text') toast(t('webTextNotice')); else setVectorTool(k); return; }
     if (vec) {
       if (e.key === 'Enter' && E.pen) return E.closePen();
       if (e.key === 'Escape') { if (drag?.kind === 'edit') { drag = null; E.cancel(); } else if (E.pen) { E.pen = null; render(); } else if (E.tool !== 'select') setVectorTool('select'); else E.select([]); return; }
@@ -1470,11 +1662,24 @@ addEventListener('keyup', (e) => { if (['KeyB', 'KeyV', 'Space'].includes(e.code
 addEventListener('blur', release);
 
 document.querySelectorAll('[data-i]').forEach((e) => e.prepend(icon(e.dataset.i)));
+if (IS_WEB) {
+  const pill = h('span', { class: 'web-pill', id: 'webPill', 'data-t': 'webBadge' }, t('webBadge'));
+  $('title')?.querySelector('strong')?.after(pill);
+  const dlLink = h('a', {
+    id: 'btnDesktop',
+    class: 'side-link',
+    href: RELEASES_URL,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    title: t('desktopApp'),
+  }, icon('export'), h('span', { 'data-t': 'desktopApp' }, t('desktopApp')));
+  $('side')?.append(dlLink);
+}
 new ResizeObserver(() => { resize(); fillRows(); }).observe($('stage'));
 setSize();
 setTheme(S.theme);
 applyLang();
-aiCtrl.refreshConfig();
+if (!IS_WEB) aiCtrl.refreshConfig();
 
 const leave = () => { $('splash')?.classList.add('gone'); removeEventListener('keydown', skip, true); setTimeout(() => $('splash')?.remove(), 300); };
 const skip = (e) => { e.preventDefault(); e.stopPropagation(); leave(); };
@@ -1499,25 +1704,27 @@ try {
   }
 } catch { /* ignore corrupt draft */ }
 
-// Per-tab heartbeat & single-instance open-file polling
-async function sendHeartbeat() {
-  try {
-    const r = await api('heartbeat', JSON.stringify({ sessionId }), 'application/json');
-    const data = await r.json();
-    if (data?.openFile) {
-      const fResp = await api('file?name=' + encodeURIComponent(data.openFile));
-      const blob = await fResp.blob();
-      load(new File([blob], data.openFile.split(/[\\/]/).pop()));
-    }
-  } catch { /* ignore transient offline */ }
+// Per-tab heartbeat & single-instance open-file polling (Desktop only)
+if (!IS_WEB) {
+  async function sendHeartbeat() {
+    try {
+      const r = await api('heartbeat', JSON.stringify({ sessionId }), 'application/json');
+      const data = await r.json();
+      if (data?.openFile) {
+        const fResp = await api('file?name=' + encodeURIComponent(data.openFile));
+        const blob = await fResp.blob();
+        load(new File([blob], data.openFile.split(/[\\/]/).pop()));
+      }
+    } catch { /* ignore transient offline */ }
+  }
+  sendHeartbeat();
+  setInterval(sendHeartbeat, 5000);
+  addEventListener('pagehide', () => {
+    try {
+      navigator.sendBeacon?.(`/api/bye?token=${encodeURIComponent(token)}&sid=${encodeURIComponent(sessionId)}`);
+    } catch {}
+  });
 }
-sendHeartbeat();
-setInterval(sendHeartbeat, 5000);
-addEventListener('pagehide', () => {
-  try {
-    navigator.sendBeacon?.(`/api/bye?token=${encodeURIComponent(token)}&sid=${encodeURIComponent(sessionId)}`);
-  } catch {}
-});
 
 const start = new URLSearchParams(location.search).get('f');
 if (start) guard(async () => load(new File([await (await api('file?name=' + encodeURIComponent(start))).blob()], start.split(/[\\/]/).pop())))();

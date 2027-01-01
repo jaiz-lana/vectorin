@@ -278,3 +278,16 @@ input[type=color].empty::-moz-color-swatch { background: linear-gradient(to top 
 #bProg { height: 6px; border-radius: 99px; background: var(--window); border: 1px solid var(--line); overflow: hidden; }
 #bProgFill { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .2s var(--ease); }
 .export-meta { font-size: 12.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+/* Web edition badge & Desktop CTA cards */
+.web-pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 99px; font-size: 11px; font-weight: 600; letter-spacing: .02em; background: var(--soft); color: var(--ink); border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); }
+#side a.side-link { display: flex; align-items: center; gap: 14px; min-height: 44px; padding-inline: 14px; border-radius: 9px; text-decoration: none; color: var(--ink); background: color-mix(in srgb, var(--soft) 65%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); margin-top: auto; font-size: 13px; font-weight: 500; transition: background-color .12s ease; white-space: nowrap; }
+#side a.side-link:hover { background: var(--soft); }
+.slim #side a.side-link { padding-inline: 9px; }
+.slim #side a.side-link > span:not(.i) { display: none; }
+.web-cta-card { display: grid; gap: 12px; padding: 16px; background: var(--window); border: 1px solid var(--line); border-radius: var(--r); }
+.web-cta-card h4 { margin: 0; font-size: 14.5px; font-weight: 600; color: var(--text); }
+.web-cta-card p { color: var(--dim); font-size: 13px; line-height: 1.5; }
+a.primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 4px 16px; border-radius: var(--r); background: linear-gradient(var(--accent2), var(--accent)); color: var(--on-accent); font-weight: 600; text-decoration: none; width: fit-content; }
+a.primary:hover { background: var(--accent2); }
+

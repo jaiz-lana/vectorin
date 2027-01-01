@@ -339,4 +339,14 @@ export const TEXT = {
   upToDate: ['Vectorin sudah versi terbaru.', 'Vectorin is up to date.', 'أنت تستخدم أحدث إصدار من Vectorin.', 'Vectorinは最新バージョンです。', 'Vectorin 已是最新版本。'],
   updateNotConfigured: ['Repositori rilis GitHub belum dikonfigurasi.', 'GitHub release repository is not configured yet.', 'لم يتم إعداد مستودع إصدارات GitHub بعد.', 'GitHubリリースリポジトリが未設定です。', '尚未配置 GitHub 发布仓库。'],
   versionLabel: ['Versi terpasang', 'Installed version', 'الإصدار المثبّت', 'インストール済みバージョン', '当前版本'],
+
+  // Web edition
+  webBadge: ['Web', 'Web', 'ويب', 'Web', '网页版'],
+  desktopApp: ['Unduh Desktop', 'Get Desktop', 'تطبيق سطح المكتب', 'デスクトップ版', '下载桌面版'],
+  webLimitShrunk: ['Versi Web membatasi gambar hingga 2 MP (diperkecil ke ', 'Web edition limits images to 2 MP (resized to ', 'يحد إصدار الويب الصور إلى 2 ميجابكسل (تم التصغير إلى ', 'Web版は2MP制限のため縮小しました: ', '网页版限制 2MP（已缩放至 '],
+  webDesktopOnlyTitle: ['Tersedia di Vectorin Desktop', 'Available in Vectorin Desktop', 'متوفر في Vectorin لسطح المكتب', 'Vectorinデスクトップ版で利用可能', '仅限 Vectorin 桌面版'],
+  webAiNotice: ['Asisten AI Vektor (dengan penyimpanan aman OS Keyring & multi-provider) tersedia di aplikasi Vectorin Desktop (.deb & .exe).', 'AI Vector Assistant (with OS Keyring & multi-provider support) is available in the Vectorin Desktop app (.deb & .exe).', 'مساعد الذكاء للفكتور (مع مخزن مفاتيح النظام) متوفر في تطبيق Vectorin لسطح المكتب.', 'AIベクターアシスタント（OSキーリング対応）はデスクトップ版（.deb / .exe）で利用できます。', 'AI 矢量助手（支持系统密钥环与多提供商）仅在 Vectorin 桌面版（.deb / .exe）中提供。'],
+  webBatchNotice: ['Pemrosesan Batch multi-core dan drag-and-drop folder tersedia di Vectorin Desktop (.deb & .exe).', 'Multi-core Batch processing & folder drag-and-drop are available in Vectorin Desktop (.deb & .exe).', 'معالجة الدفعات متعددة الأنوية متوفرة في تطبيق Vectorin لسطح المكتب.', 'マルチコア一括変換とフォルダ一括ドロップはデスクトップ版（.deb / .exe）で利用できます。', '多核批量处理与文件夹拖放仅在 Vectorin 桌面版（.deb / .exe）中提供。'],
+  webTextNotice: ['Alat Teks (font sistem & BiDi) tersedia di Vectorin Desktop', 'Text tool (system fonts & BiDi) is available in Vectorin Desktop', 'أداة النص (خطوط النظام) متوفرة في تطبيق سطح المكتب', 'テキストツール（システムフォント）はデスクトップ版で利用できます', '文本工具（系统字体）仅在桌面版中可用'],
+  webUpdatesInfo: ['Anda sedang menggunakan Vectorin Web. Unduh versi Desktop untuk engine multi-core hingga 16 MP, AI Vektor, Batch folder, dan Alat Teks.', 'You are using Vectorin Web. Download Desktop for 16 MP multi-core engine, Vector AI, Batch folders, and System Font Text.', 'أنت تستخدم Vectorin ويب. حمّل نسخة سطح المكتب للأداء متعدد الأنوية حتى 16 ميجابكسل والذكاء الاصطناعي والدفعات.', 'Vectorin Web版をご利用中です。16MPマルチコア・AIベクター・一括変換・テキスト機能はデスクトップ版をご利用ください。', '您正在使用 Vectorin 网页版。下载桌面版即可解锁 16MP 多核引擎、AI 矢量、批量文件夹与系统字体文本工具。'],
 };
