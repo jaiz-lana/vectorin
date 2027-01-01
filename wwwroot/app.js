@@ -1358,9 +1358,13 @@ $('btnGet').onclick = guard(async () => {
 });
 function setGrid(v) { S.grid = v; store.set('grid', v); render(); }
 function setSize() {
-  const k = Math.max(1, Math.min(S.size, innerWidth / 760)), root = document.documentElement;
+  const k = S.size > 1
+    ? Math.max(0.85, Math.min(S.size, innerWidth / 900))
+    : (innerWidth < 520 ? Math.max(0.85, innerWidth / 520) : 1);
+  const root = document.documentElement;
   root.style.setProperty('--ui', k);
-  root.classList.toggle('narrow', innerWidth / k <= 1100); root.classList.toggle('slim', innerWidth / k <= 1000);
+  root.classList.toggle('narrow', innerWidth / k <= 1100);
+  root.classList.toggle('slim', innerWidth / k <= 1000);
 }
 addEventListener('resize', setSize);
 function setTheme(v) {

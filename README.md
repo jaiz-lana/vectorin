@@ -8,13 +8,19 @@
 
 Dibangun dengan engine multi-core **Rust** — berjalan mulus di **Debian/Ubuntu** dan **Windows** melalui browser modern apa pun.
 
-[![Release](https://img.shields.io/github/v/release/jaiz-lana/vectorin?style=flat-square&color=e8b880&label=Rilis)](https://github.com/jaiz-lana/vectorin/releases/latest)
+[![Rilis](https://img.shields.io/github/v/release/jaiz-lana/vectorin?style=flat-square&color=e8b880&label=Rilis)](https://github.com/jaiz-lana/vectorin/releases/latest)
 [![License: MIT](https://img.shields.io/badge/Lisensi-MIT-32c653?style=flat-square)](LICENSE)
 [![Built with Rust](https://img.shields.io/badge/Engine-Rust%20%2B%20Rayon-dea584?style=flat-square&logo=rust&logoColor=white)](Cargo.toml)
-[![Platform](https://img.shields.io/badge/Platform-Debian%20.deb%20%7C%20Windows%20.exe-2563eb?style=flat-square)](https://github.com/jaiz-lana/vectorin/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Debian%20%7C%20Windows-2563eb?style=flat-square)](https://github.com/jaiz-lana/vectorin/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/jaiz-lana/vectorin/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/jaiz-lana/vectorin/actions)
 
-**[**🌐 Coba Versi Web**](https://jaiz-lana.github.io/vectorin/) · [Unduh v0.0.1](https://github.com/jaiz-lana/vectorin/releases/tag/v0.0.1)** · **[Fitur Utama](#-fitur-utama)** · **[Instalasi](#-instalasi)** · **[Pintasan Keyboard](#-pintasan-keyboard)**
+<br>
+
+[![Buka Versi Web](https://img.shields.io/badge/Buka_Versi_Web-e8b880?style=for-the-badge&logo=googlechrome&logoColor=24180a)](https://jaiz-lana.github.io/vectorin/)&nbsp;&nbsp;[![Unduh Desktop](https://img.shields.io/badge/Unduh_Desktop-29272d?style=for-the-badge&logo=github&logoColor=f3f0eb)](https://github.com/jaiz-lana/vectorin/releases/latest)
+
+<br>
+
+[![Fitur Utama](https://img.shields.io/badge/Fitur_Utama-1c1b1f?style=flat-square)](#fitur-utama) [![Web vs Desktop](https://img.shields.io/badge/Web_vs_Desktop-1c1b1f?style=flat-square)](#web-vs-desktop) [![Instalasi](https://img.shields.io/badge/Instalasi-1c1b1f?style=flat-square)](#instalasi) [![Pintasan](https://img.shields.io/badge/Pintasan-1c1b1f?style=flat-square)](#pintasan-keyboard)
 
 </div>
 
@@ -61,16 +67,16 @@ Dibangun dengan engine multi-core **Rust** — berjalan mulus di **Debian/Ubuntu
 
 ### Debian / Ubuntu (`.deb`)
 
-Unduh **`vectorin_0.0.1_amd64.deb`** dari halaman [Rilis v0.0.1](https://github.com/jaiz-lana/vectorin/releases/tag/v0.0.1), lalu jalankan:
+Unduh paket `.deb` terbaru dari [halaman Rilis terbaru](https://github.com/jaiz-lana/vectorin/releases/latest), lalu jalankan:
 
 ```bash
-sudo dpkg -i vectorin_0.0.1_amd64.deb
+sudo dpkg -i vectorin_*_amd64.deb
 sudo apt-get install -f
 ```
 
 ### Windows 64-bit (`.exe`)
 
-Unduh dan jalankan **`Vectorin-Setup-0.0.1.exe`** dari halaman [Rilis v0.0.1](https://github.com/jaiz-lana/vectorin/releases/tag/v0.0.1).
+Unduh dan jalankan installer `Vectorin-Setup-*.exe` dari [halaman Rilis terbaru](https://github.com/jaiz-lana/vectorin/releases/latest).
 
 ### Build dari Source
 
