@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<meta name="version" content="__VERSION__">
+<meta name="theme-color" content="#1c1b1f">
+<title>Vectorin</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="splash" role="status" aria-label="Vectorin">
+  <div class="splash-box">
+    <img class="splash-logo" src="icon.svg" alt="" width="76" height="76">
+    <h1 class="splash-brand" dir="ltr">Vectorin</h1>
+    <p class="splash-sub" data-t="splashSub">Konverter &amp; Editor Vektor Lokal</p>
+    <div class="splash-bar" aria-hidden="true"><span></span></div>
+  </div>
+</div>
+<header id="title">
+  <img src="icon.svg" alt="" width="30" height="30">
+  <strong>Vectorin</strong>
+  <span id="fileName" dir="auto"></span>
+  <button id="btnLang" aria-haspopup="menu"></button>
+  <span class="sep"></span>
+  <button id="btnTheme" class="ib" data-tip="theme"></button>
+</header>
+
+<div id="toolbar" role="toolbar">
+  <div id="toolList"></div>
+  <span class="sep"></span>
+  <button id="btnUndo" class="ib" data-i="undo" data-tip="undoTip"></button>
+  <button id="btnRedo" class="ib" data-i="redo" data-tip="redoTip"></button>
+  <span class="grow"></span>
+  <button id="btnZoom" class="drop" aria-haspopup="menu" data-tip="zoom"><span id="zoomText">100%</span></button>
+  <span class="sep"></span>
+  <button id="btnCompare" class="ib boxed" data-i="compare" data-tip="compareTip"></button>
+  <button id="btnFull" class="ib boxed" data-i="full" data-tip="fullscreen"></button>
+</div>
+
+<main>
+  <nav id="side">
+    <button id="btnHome" data-i="home"><span data-t="home"></span></button>
+    <button id="btnOpen" data-i="open"><span data-t="openShort"></span></button>
+    <button id="btnSave" data-i="save"><span data-t="save"></span></button>
+    <button id="btnExport" data-i="export"><span data-t="export"></span></button>
+    <button id="btnBatch" data-i="batch"><span data-t="batch"></span></button>
+    <button id="btnAI" data-i="ai" hidden><span data-t="ai"></span></button>
+    <button id="btnSettings" data-i="settings"><span data-t="settings"></span></button>
+    <button id="btnAbout" data-i="about"><span data-t="about"></span></button>
+  </nav>
+
+  <section id="stage">
+    <canvas id="view" tabindex="0"></canvas>
+    <div id="empty">
+      <button id="btnOpen2" type="button">
+        <span class="up-icon" aria-hidden="true">
+          <!-- Heroicons, Copyright (c) Tailwind Labs, Inc. MIT License -->
+          <svg viewBox="0 0 24 24"><path d="M12 16.500V9.750m0 0 3 3m-3-3-3 3M6.750 19.500a4.500 4.500 0 0 1-1.410-8.775 5.250 5.250 0 0 1 10.233-2.330 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.500H6.750Z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M3 16.500v2.250A2.250 2.250 0 0 0 5.250 21h13.500A2.250 2.250 0 0 0 21 18.750V16.500M16.500 12 12 16.500m0 0L7.500 12m4.500 4.500V3"/></svg>
+        </span>
+        <span class="up-title" data-t="emptyTitle"></span>
+        <span class="up-sub" data-t="emptyText"></span>
+      </button>
+      <p id="upError" role="status"></p>
+      <ul id="upList"></ul>
+      <div class="row"><button id="btnPaste" data-t="paste"></button><button id="btnStop" data-t="cancel" hidden></button><button id="btnBack" data-t="backToWork" hidden></button></div>
+      <div id="draftBanner" role="status" hidden><p><strong data-t="draftFound"></strong></p><button id="btnDiscardDraft" data-t="discardDraft"></button><button id="btnRestoreDraft" class="primary" data-t="restoreDraft"></button></div>
+      <div id="newVersion" role="status" hidden><p><strong><span data-t="newVersion"></span> <bdi id="newNumber"></bdi></strong><span data-t="newVersionText"></span></p><button id="btnLater" data-t="later"></button><button id="btnGet" class="primary" data-t="download"></button></div>
+    </div>
+    <div id="tools" class="float" hidden></div>
+    <div id="busy" role="status" aria-live="polite" hidden><i></i><span id="busyText"></span><button id="btnCancel" data-t="cancel"></button></div>
+    <div id="toast" role="alert" popover="manual" hidden></div>
+  </section>
+
+  <aside id="panel" hidden>
+    <div id="tabs" role="tablist"></div>
+    <div id="modes" class="seg"></div>
+    <div id="controls"></div>
+  </aside>
+</main>
+
+<footer id="status">
+  <span id="state"><i></i><span id="stateText"></span></span>
+  <span id="hint"></span>
+  <span id="stats" aria-live="polite"></span>
+  <div id="layers" class="seg" hidden></div>
+  <div id="views"></div>
+</footer>
+
+<input id="fileInput" type="file" accept="image/*,.psd,.svg,.tif,.tiff,.ico,.heic,.jxr,.vectorin" hidden>
+<div id="menu" popover role="menu" tabindex="-1"></div>
+
+<dialog id="exportWin" closedby="any"><div class="bar-title"><h2 data-t="export"></h2></div><div id="exportBox" class="body"></div></dialog>
+<dialog id="settingsWin" closedby="any"><div class="bar-title"><h2 data-t="settings"></h2></div><div id="settingsBox" class="settings-shell"></div></dialog>
+<dialog id="aiWin" closedby="any"><div class="bar-title"><h2 data-t="aiTitle"></h2></div><div id="aiBox" class="body"></div></dialog>
+<dialog id="aboutWin" closedby="any"><div class="bar-title"><h2 data-t="about"></h2></div>
+  <div class="body center"><img src="icon.svg" alt="" width="84" height="84"><h1 dir="ltr">Vectorin</h1><p data-t="aboutText"></p><p class="hint" data-t="aboutNote"></p></div></dialog>
+<dialog id="textWin"><div class="bar-title"><h2 data-t="text"></h2></div>
+  <form id="textForm" class="body">
+    <textarea id="txWords" rows="3" maxlength="2000" dir="auto" data-aria="textHere"></textarea>
+    <label class="field"><span data-t="font"></span><select id="txFont"></select></label>
+    <div class="row"><label class="check"><input id="txBold" type="checkbox"><span data-t="bold"></span></label><span class="grow"></span><label class="check"><span data-t="size"></span><input id="txSize" type="number" min="1" max="20000" step="any" required></label></div>
+    <div class="row end"><button type="button" id="txCancel" data-t="cancel"></button><button id="txOk" class="primary" data-t="done"></button></div>
+  </form></dialog>
+<dialog id="ask" role="alertdialog" aria-labelledby="askText"><form method="dialog" class="body center"><img src="icon.svg" alt="" width="56" height="56"><p id="askText"></p><div class="pair"><button value="no" data-t="cancel"></button><button id="askYes" value="yes" class="primary"></button></div></form></dialog>
+
+<dialog id="batch">
+  <div class="bar-title"><h2 data-t="batchTitle"></h2></div>
+  <div class="body">
+    <p data-t="batchText"></p>
+    <div class="row"><button id="bAdd" data-t="addImages"></button><button id="bClear" data-t="clearAll"></button><span class="grow"></span><span id="bDir" dir="auto"></span><button id="bFolder" data-t="chooseFolder"></button></div>
+    <div id="bProg" hidden><span id="bProgFill"></span></div>
+    <ul id="bList"></ul>
+    <div id="bOpts"></div>
+    <details><summary data-t="log"></summary><pre id="bLog" dir="ltr"></pre></details>
+    <div class="row"><button id="bClose" data-t="close"></button><span class="grow"></span><button id="bRun" class="primary" data-t="runBatch"></button></div>
+  </div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

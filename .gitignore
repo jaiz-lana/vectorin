@@ -1,0 +1,29 @@
+# Rust build artifacts
+/target
+Cargo.lock
+
+# Packaging outputs
+/dist
+*.deb
+*.exe
+*.msi
+*.zip
+*.tar.gz
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Local secrets / config
+.env
+.env.local
+config.json
+
+# Internal assistant / planning notes
+AGENTS.md
+NEXT_STEPS.md

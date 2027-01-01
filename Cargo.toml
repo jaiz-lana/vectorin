@@ -1,0 +1,75 @@
+[package]
+name = "vectorin"
+version = "0.0.1"
+edition = "2021"
+license = "MIT"
+description = "Vectorin — Fast, private raster-to-vector converter & editor with optional Vector AI"
+repository = "https://github.com/jaiz-lana/vectorin"
+authors = ["Jaiz <jaiz-lana@users.noreply.github.com>"]
+readme = "README.md"
+keywords = ["vector", "svg", "tracer", "raster-to-vector", "graphics"]
+categories = ["graphics", "multimedia::images"]
+
+[[bin]]
+name = "vectorin"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.7", features = ["multipart"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rayon = "1.10"
+rust-embed = "8"
+mime_guess = "2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp", "tiff", "ico", "tga", "qoi"] }
+fontdb = "0.21"
+rustybuzz = "0.18"
+unicode-bidi = "0.3"
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "tokio"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+directories = "5"
+open = "5"
+clap = { version = "4", features = ["derive"] }
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.22"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tokio-stream = "0.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["async-secret-service", "tokio", "crypto-rust"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+strip = true
+
+[package.metadata.deb]
+name = "vectorin"
+maintainer = "Jaiz <jaiz-lana@users.noreply.github.com>"
+copyright = "2026, Jaiz"
+license-file = ["LICENSE", "0"]
+depends = "$auto, xdg-utils, xdg-desktop-portal"
+recommends = "chromium | google-chrome-stable | firefox-esr | firefox"
+section = "graphics"
+priority = "optional"
+extended-description = """\
+Vectorin converts raster images (PNG, JPG, GIF, BMP, WebP, TIFF, PSD, etc.) \
+into clean, editable Bezier vector shapes (SVG, PDF, EPS, AI, DXF, EMF). \
+Powered by a multi-core Rust tracing engine and runs in any modern browser \
+with optional multi-provider AI Vector assistance."""
+assets = [
+    ["target/release/vectorin", "usr/bin/vectorin", "755"],
+    ["packaging/debian/vectorin.desktop", "usr/share/applications/vectorin.desktop", "644"],
+    ["wwwroot/icon.svg", "usr/share/icons/hicolor/scalable/apps/vectorin.svg", "644"],
+    ["README.md", "usr/share/doc/vectorin/README.md", "644"],
+    ["THIRD_PARTY_NOTICES.md", "usr/share/doc/vectorin/THIRD_PARTY_NOTICES.md", "644"],
+]

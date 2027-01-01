@@ -1,0 +1,117 @@
+<div align="center">
+
+<img src="wwwroot/icon.svg" alt="Vectorin Logo" width="96" height="96">
+
+# Vectorin
+
+**Konverter raster-ke-vektor & editor Bézier lokal yang cepat, privat, dan *open source*.**
+
+Dibangun dengan engine multi-core **Rust** — berjalan mulus di **Debian/Ubuntu** dan **Windows** melalui browser modern apa pun.
+
+[![Release](https://img.shields.io/github/v/release/jaiz-lana/vectorin?style=flat-square&color=e8b880&label=Rilis)](https://github.com/jaiz-lana/vectorin/releases/latest)
+[![License: MIT](https://img.shields.io/badge/Lisensi-MIT-32c653?style=flat-square)](LICENSE)
+[![Built with Rust](https://img.shields.io/badge/Engine-Rust%20%2B%20Rayon-dea584?style=flat-square&logo=rust&logoColor=white)](Cargo.toml)
+[![Platform](https://img.shields.io/badge/Platform-Debian%20.deb%20%7C%20Windows%20.exe-2563eb?style=flat-square)](https://github.com/jaiz-lana/vectorin/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/jaiz-lana/vectorin/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/jaiz-lana/vectorin/actions)
+
+**[Unduh v0.0.1](https://github.com/jaiz-lana/vectorin/releases/tag/v0.0.1)** · **[Fitur Utama](#-fitur-utama)** · **[Instalasi](#-instalasi)** · **[Pintasan Keyboard](#-pintasan-keyboard)**
+
+</div>
+
+---
+
+## Sorotan Utama
+
+- **100% Lokal & Privat** — Seluruh proses tracing berjalan di CPU Anda menggunakan Rust + `rayon`. Tidak ada gambar yang dikirim keluar tanpa persetujuan Anda.
+- **Kualitas Desainer** — Kuantisasi warna OKLab, *sub-pixel analysis-by-synthesis*, dan kurva Bézier bersama (*shared-boundary*) yang bersih dengan jumlah titik optimal.
+- **Ringan & Lintas Browser** — Single binary native dengan antarmuka ter-embed (`rust-embed`). Otomatis membuka jendela `--app=` pada Chromium/Chrome/Brave/Edge, atau tab biasa pada Firefox/LibreWolf/Zen.
+- **5 Bahasa Bawaan** — Bahasa Indonesia *(default)*, English, العربية *(RTL penuh)*, 日本語, dan 简体中文.
+
+---
+
+## Fitur Utama
+
+| Kategori | Kemampuan |
+|---|---|
+| **Engine Tracing Rust** | Multi-core `rayon`, deteksi otomatis (*Anti-Aliased*, *Hard-Edge*, *Photo*), mode *Cepat* & *Akurasi tertinggi*, palet OKLab 1–24 warna, batas aman 16 MP |
+| **Preset Desainer 1-Klik** | **Logo / Ikon**, **Sketsa**, **Foto**, dan **Pixel Art** dengan metrik langsung (bentuk, titik, warna, estimasi ukuran SVG) |
+| **Editing Segmen** | Alat *Zap*, *Fill*, *Pencil*, dan *Pick Color* langsung di peta segmen sebelum membentuk kurva |
+| **Editor Vektor Lengkap** | *Select*, *Pan*, *Pen Bézier*, *Shape* (Rect/Ellipse/Triangle/Star), *Text* BiDi/RTL ke kurva Bézier, *Node*, *Boolean* (*Union/Subtract/Intersect/Exclude*), *Layers*, & Undo/Redo |
+| **Proyek & Pemulihan** | Simpan/buka proyek editable **`.vectorin`** (`Ctrl+Shift+S`) + pemulihan draf otomatis bila tab tertutup |
+| **Import & Export** | **Import**: PNG, JPG, GIF, BMP, WebP, TIFF, ICO, SVG, PSD, `.vectorin` · **Export**: SVG, PDF, EPS, AI, DXF *(Splines & Polylines)*, EMF, PNG, JPG |
+| **Batch Folder** | Drag-and-drop folder rekursif dengan antrean, progress bar, dan ekspor tanpa menimpa file |
+| **AI Vektor *(Opsional)*** | Nonaktif secara default; mendukung OpenAI, Gemini, Anthropic, OpenRouter, & Custom (Ollama/Groq/DeepSeek). API key disimpan aman di **OS Keyring** (fallback `0600`) |
+
+---
+
+## Instalasi
+
+### Debian / Ubuntu (`.deb`)
+
+Unduh **`vectorin_0.0.1_amd64.deb`** dari halaman [Rilis v0.0.1](https://github.com/jaiz-lana/vectorin/releases/tag/v0.0.1), lalu jalankan:
+
+```bash
+sudo dpkg -i vectorin_0.0.1_amd64.deb
+sudo apt-get install -f
+```
+
+### Windows 64-bit (`.exe`)
+
+Unduh dan jalankan **`Vectorin-Setup-0.0.1.exe`** dari halaman [Rilis v0.0.1](https://github.com/jaiz-lana/vectorin/releases/tag/v0.0.1).
+
+### Build dari Source
+
+```bash
+git clone https://github.com/jaiz-lana/vectorin.git
+cd vectorin
+cargo run --release
+```
+
+<details>
+<summary><b>Dependensi Sistem Build di Debian/Ubuntu</b></summary>
+
+```bash
+sudo apt update && sudo apt install -y \
+  build-essential pkg-config libssl-dev \
+  libfontconfig1-dev libgtk-3-dev libglib2.0-dev \
+  libdbus-1-dev xdg-utils xdg-desktop-portal dpkg-dev
+```
+
+Untuk membuat paket `.deb` sendiri:
+```bash
+./packaging/debian/build-deb.sh
+```
+</details>
+
+---
+
+## Opsi CLI
+
+```bash
+vectorin                        # Jalankan & buka di browser default
+vectorin gambar.png             # Buka langsung gambar / proyek .vectorin
+vectorin --serve --port 47813   # Mode server lokal saja
+vectorin --browser firefox      # Paksa browser tertentu
+vectorin --no-app               # Selalu buka sebagai tab biasa
+vectorin --new-instance         # Jalankan instance terpisah
+vectorin --no-auto-exit         # Nonaktifkan auto-shutdown saat tab ditutup
+```
+
+---
+
+## Pintasan Keyboard
+
+| Pintasan | Aksi | Pintasan | Aksi |
+|---|---|---|---|
+| `V` / `H` | Select / Pan | `Ctrl+Z` / `Ctrl+Y` | Undo / Redo |
+| `P` / `S` / `T` | Pen / Shape / Text | `Ctrl+O` / `Ctrl+S` | Buka / Simpan |
+| `A` | Edit Node / Path | `Ctrl+Shift+S` | Simpan Proyek (`.vectorin`) |
+| `B` *(tahan)* | Lihat gambar asli | `Ctrl+E` | Ekspor |
+| `Ctrl+D` | Duplikat objek | `Ctrl+0` | Pas ke layar (*Fit*) |
+| `Ctrl+]` / `Ctrl+[` | Maju / mundur layer | `← ↑ ↓ →` | Geser objek (10× dengan `Shift`) |
+
+---
+
+## Lisensi
+
+Proyek ini berlisensi **MIT** — lihat [LICENSE](LICENSE) dan [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

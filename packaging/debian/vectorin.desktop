@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Vectorin
+GenericName=Vector Tracer & Editor
+Comment=Fast, private raster-to-vector converter & editor with optional AI
+Exec=/usr/bin/vectorin %f
+Icon=vectorin
+Terminal=false
+Categories=Graphics;VectorGraphics;2DGraphics;
+MimeType=image/png;image/jpeg;image/gif;image/bmp;image/webp;image/tiff;image/svg+xml;image/vnd.adobe.photoshop;
+StartupWMClass=vectorin
